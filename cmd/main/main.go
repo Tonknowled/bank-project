@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"log"
 	"math"
 	"math/rand"
 	"net/http"
@@ -19,6 +18,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/mux"
 	_ "github.com/lib/pq"
+	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -99,13 +99,13 @@ func main() {
 	var err error
 	db, err = sql.Open("postgres", connStr)
 	if err != nil {
-		log.Fatal("Ошибка Open:", err)
+		logrus.Fatal("Ошибка Open:", err)
 	}
 	defer db.Close()
 
 	err = db.Ping()
 	if err != nil {
-		log.Fatal("Не могу подключиться к PostgreSQL:", err)
+		logrus.Fatal("Не могу подключиться к PostgreSQL:", err)
 	}
 
 	fmt.Println("Подключено к PostgreSQL!")
@@ -136,7 +136,7 @@ func main() {
 	port := getEnvValue(envMap, "PORT", "8080")
 	fmt.Printf("\nСЕРВЕР ЗАПУЩЕН на http://localhost:%s\n", port)
 
-	log.Fatal(http.ListenAndServe(":"+port, r))
+	logrus.Fatal(http.ListenAndServe(":"+port, r))
 }
 
 func readEnvFile(filename string) map[string]string {
@@ -229,7 +229,7 @@ func createTables() {
 	for _, query := range queries {
 		_, err := db.Exec(query)
 		if err != nil {
-			log.Println("Ошибка таблицы:", err)
+			logrus.Println("Ошибка таблицы:", err)
 		}
 	}
 	fmt.Println("Таблицы готовы")
@@ -379,7 +379,7 @@ func depositHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err = db.Exec("INSERT INTO transactions (to_account_id, amount, type) VALUES ($1, $2, 'deposit')", req.AccountID, req.Amount)
 	if err != nil {
-		log.Println("Ошибка записи транзакции:", err)
+		logrus.Println("Ошибка записи транзакции:", err)
 	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -515,7 +515,7 @@ func createCardHandler(w http.ResponseWriter, r *http.Request) {
 	).Scan(&cardID)
 
 	if err != nil {
-		log.Println("Ошибка создания карты:", err)
+		logrus.Println("Ошибка создания карты:", err)
 		http.Error(w, "Ошибка создания карты", http.StatusInternalServerError)
 		return
 	}
@@ -641,7 +641,7 @@ func createCreditHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err = tx.Exec("INSERT INTO transactions (to_account_id, amount, type) VALUES ($1, $2, 'credit')", req.AccountID, req.Amount)
 	if err != nil {
-		log.Println("Ошибка записи транзакции:", err)
+		logrus.Println("Ошибка записи транзакции:", err)
 	}
 
 	err = tx.Commit()

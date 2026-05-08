@@ -1,37 +1,20 @@
-// Создание карты
-func createCardHandler(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value("userID").(int)
+package handler
 
-	var req struct {
-		AccountID int `json:"account_id"`
-	}
-	json.NewDecoder(r.Body).Decode(&req)
+import (
+	"database/sql"
+	"encoding/json"
+	"net/http"
+)
 
-	if req.AccountID == 0 {
-		http.Error(w, "account_id обязателен", http.StatusBadRequest)
-		return
-	}
-
-	cardService := service.NewCardService(db, []byte("hmac_secret_key"))
-	card, err := cardService.CreateCard(req.AccountID, userID)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	json.NewEncoder(w).Encode(card)
+type Handler struct {
+	DB *sql.DB
 }
 
-// Получение карт пользователя
-func getMyCardsHandler(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value("userID").(int)
+func NewHandler(db *sql.DB) *Handler {
+	return &Handler{DB: db}
+}
 
-	cardService := service.NewCardService(db, []byte("hmac_secret_key"))
-	cards, err := cardService.GetUserCards(userID)
-	if err != nil {
-		http.Error(w, "Ошибка получения карт", http.StatusInternalServerError)
-		return
-	}
-
-	json.NewEncoder(w).Encode(cards)
+func (h *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
